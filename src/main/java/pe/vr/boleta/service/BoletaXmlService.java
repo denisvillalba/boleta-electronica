@@ -4,6 +4,8 @@ import org.springframework.stereotype.Service;
 
 import pe.vr.boleta.model.Boleta;
 
+import pe.vr.boleta.model.DetalleBoleta;   // DetalleBoleta (clase del modelo): un producto de la boleta (código, nombre, cantidad, precio, subtotal)
+
 import org.springframework.beans.factory.annotation.Value;
 
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -142,6 +144,17 @@ public class BoletaXmlService {
             monto(doc, totales, "LineExtensionAmount", gravada);           // valor de venta sin IGV → 100.00
             monto(doc, totales, "TaxInclusiveAmount", total);              // total con IGV → 118.00
             monto(doc, totales, "PayableAmount", total);                   // importe a pagar → 118.00
+
+                        // 12. Líneas de la boleta (cac:InvoiceLine = línea de comprobante): una por cada producto vendido
+            int numLinea = 1;                                                  // int (integer = número entero): contador que empieza en 1
+            for (DetalleBoleta d : boleta.getDetalles()) {                     // for (para cada) producto d de getDetalles() (obtener detalles)
+                Element linea = cac(doc, invoice, "InvoiceLine");              // Element (elemento = etiqueta XML): caja de la línea dentro de <Invoice> (comprobante)
+                cbc(doc, linea, "ID", String.valueOf(numLinea));               // ID (identificador) = N.° de línea; String.valueOf (texto del valor): 1 → "1"
+                Element cant = cbc(doc, linea, "InvoicedQuantity",             // InvoicedQuantity (cantidad facturada)
+                        String.valueOf(d.getCantidad()));                      // getCantidad() (obtener cantidad) del producto → "3"
+                cant.setAttribute("unitCode", "NIU");                          // setAttribute (poner atributo) unitCode (código de unidad) = NIU (unidades)
+                numLinea++;                                                    // ++ (sumar 1): 1 → 2 para el siguiente producto
+            }
 
             return aTexto(doc);
             
