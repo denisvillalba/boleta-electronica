@@ -153,6 +153,13 @@ public class BoletaXmlService {
                 Element cant = cbc(doc, linea, "InvoicedQuantity",             // InvoicedQuantity (cantidad facturada)
                         String.valueOf(d.getCantidad()));                      // getCantidad() (obtener cantidad) del producto → "3"
                 cant.setAttribute("unitCode", "NIU");                          // setAttribute (poner atributo) unitCode (código de unidad) = NIU (unidades)
+
+
+                                BigDecimal subLinea = new BigDecimal(String.valueOf(d.getSubtotal()))   // BigDecimal (decimal exacto): subtotal del producto, ej. 30.0
+                        .setScale(2, RoundingMode.HALF_UP);                           // setScale (fijar decimales) a 2 → 30.00
+                BigDecimal valorLinea = subLinea.divide(new BigDecimal("1.18"), 2, RoundingMode.HALF_UP); // divide (dividir) entre 1.18 → 25.42 sin IGV
+                BigDecimal igvLinea = subLinea.subtract(valorLinea);                  // subtract (restar): 30.00 − 25.42 = 4.58 de IGV
+                monto(doc, linea, "LineExtensionAmount", valorLinea);                 // LineExtensionAmount (valor de la línea sin IGV) → 25.42
                 numLinea++;                                                    // ++ (sumar 1): 1 → 2 para el siguiente producto
             }
 
