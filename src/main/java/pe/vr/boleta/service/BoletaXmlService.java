@@ -155,11 +155,29 @@ public class BoletaXmlService {
                 cant.setAttribute("unitCode", "NIU");                          // setAttribute (poner atributo) unitCode (código de unidad) = NIU (unidades)
 
 
-                                BigDecimal subLinea = new BigDecimal(String.valueOf(d.getSubtotal()))   // BigDecimal (decimal exacto): subtotal del producto, ej. 30.0
+                BigDecimal subLinea = new BigDecimal(String.valueOf(d.getSubtotal()))   // BigDecimal (decimal exacto): subtotal del producto, ej. 30.0
                         .setScale(2, RoundingMode.HALF_UP);                           // setScale (fijar decimales) a 2 → 30.00
                 BigDecimal valorLinea = subLinea.divide(new BigDecimal("1.18"), 2, RoundingMode.HALF_UP); // divide (dividir) entre 1.18 → 25.42 sin IGV
                 BigDecimal igvLinea = subLinea.subtract(valorLinea);                  // subtract (restar): 30.00 − 25.42 = 4.58 de IGV
                 monto(doc, linea, "LineExtensionAmount", valorLinea);                 // LineExtensionAmount (valor de la línea sin IGV) → 25.42
+
+                Element precio = cac(doc, linea, "PricingReference");                // PricingReference (referencia de precio)
+                Element precioRef = cac(doc, precio, "AlternativeConditionPrice");   // AlternativeCondition    Price (precio alternativo)
+               
+                BigDecimal precioConIgv = new BigDecimal(String.valueOf(d.getPrecioUnitario())) // getPrecioUnitario() (obtener precio unitario): ej. 10.0
+                        .setScale(2, RoundingMode.HALF_UP);                           // setScale (fijar decimales) a 2 → 10.00
+                monto(doc, precioRef, "PriceAmount", precioConIgv);                  // PriceAmount (monto del precio): 1 unidad con IGV → 10.00
+                cbc(doc, precioRef, "PriceTypeCode", "01");                          // PriceTypeCode (tipo de precio): 01 = incluye IGV
+               
+                BigDecimal valorUnitario = precioConIgv.divide(new BigDecimal("1.18"), 2, RoundingMode.HALF_UP); // precio de 1 unidad sin IGV: 11.80 ÷ 1.18 = 10.00 soles
+
+                // PriceAmount (   precio con IGV) → 30.00
+                Element item = cac(doc, linea, "Item");                               // Item (producto)                        
+
+                cbc(doc, item, "Description", d.getNombre());                         // Description (descripción) = nombre del producto
+                Element precioVenta = cac(doc, linea, "Price");                       // Price (precio de venta)
+                monto(doc, precioVenta, "PriceAmount", valorUnitario);                // PriceAmount (precio sin IGV) = 10.00                                 
+
                 numLinea++;                                                    // ++ (sumar 1): 1 → 2 para el siguiente producto
             }
 
@@ -208,3 +226,4 @@ public class BoletaXmlService {
         // lo devuelve para meterle hijos
     
 }
+

@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 
 import pe.vr.boleta.model.Boleta;
 
+import pe.vr.boleta.model.DetalleBoleta;   // trae el renglón de producto (código, nombre, cantidad, precio)
+
 public class BoletaXmlServiceTest {
 
         @Test
@@ -74,6 +76,38 @@ public class BoletaXmlServiceTest {
         assertTrue(xml.contains("<cbc:TaxableAmount currencyID=\"PEN\">100.00</cbc:TaxableAmount>")); // base sin IGV
         assertTrue(xml.contains("<cbc:TaxAmount currencyID=\"PEN\">18.00</cbc:TaxAmount>"));          // IGV
         assertTrue(xml.contains("<cbc:PayableAmount currencyID=\"PEN\">118.00</cbc:PayableAmount>")); // total a pagar
+    }
+
+        @Test
+    void generaXmlConProductos() throws Exception {
+        // 1. La hoja de la boleta: número, fecha y total que pagó el cliente
+        Boleta boleta = new Boleta();
+        boleta.setNumero("B001-00000004");
+        boleta.setFecha("08/12/2026 21:30");
+        boleta.setTotal(23.60);                         // 2 Vitaminas x 11.80 soles (con IGV)
+
+        // 2. El renglón: 2 Vitaminas a 11.80 soles cada una
+        DetalleBoleta detalle = new DetalleBoleta();
+        detalle.setCodigo("P001");                      // código del producto
+        detalle.setNombre("Vitamina");                  // nombre que sale en la boleta
+        detalle.setUnidadMedida("NIU");                 // NIU = unidad (así lo pide la SUNAT)
+        detalle.setCantidad(2);                         // llevó 2
+        detalle.setPrecioUnitario(11.80);               // precio de 1 con IGV
+        detalle.calcularSubtotal();                     // 2 x 11.80 = 23.60 soles
+        boleta.agregarDetalle(detalle);                 // pega el renglón en la hoja
+
+        // 3. Pedimos el XML y lo guardamos aparte para revisarlo
+        BoletaXmlService servicio = new BoletaXmlService(
+                "Mi Negocio de Prueba", "20123456789", "Av. Prueba 123, Huancayo");
+        String xml = servicio.generar(boleta);
+        Files.writeString(Path.of("target/boleta-prueba-productos.xml"), xml);
+
+        // 4. Revisamos el renglón (InvoiceLine) con las cuentas en soles
+        assertTrue(xml.contains("InvoiceLine"));                          // existe el renglón
+        assertTrue(xml.contains(">10.00</cbc:PriceAmount>"));             // 1 Vitamina sin IGV
+        assertTrue(xml.contains(">11.80</cbc:PriceAmount>"));             // 1 Vitamina con IGV
+        assertTrue(xml.contains(">20.00</cbc:LineExtensionAmount>"));     // renglón sin IGV
+        assertTrue(xml.contains(">3.60</cbc:TaxAmount>"));                // IGV de la venta
     }
     
 }
