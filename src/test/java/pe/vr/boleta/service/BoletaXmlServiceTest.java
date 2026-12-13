@@ -108,6 +108,8 @@ public class BoletaXmlServiceTest {
         assertTrue(xml.contains(">11.80</cbc:PriceAmount>"));             // 1 Vitamina con IGV
         assertTrue(xml.contains(">20.00</cbc:LineExtensionAmount>"));     // renglón sin IGV
         assertTrue(xml.contains(">3.60</cbc:TaxAmount>"));                // IGV de la venta
+        assertTrue(xml.contains("VEINTITRÉS CON 60/100 SOLES"));      // el total 23.60 está escrito en palabras
+        assertTrue(xml.contains("languageLocaleID=\"1000\""));        // la nota lleva el código SUNAT 1000 (monto en letras)
     }
     
 }

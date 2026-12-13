@@ -21,6 +21,8 @@ import java.time.format.DateTimeFormatter;
 import java.math.BigDecimal;       // BigDecimal (número decimal exacto): para montos en soles sin errores de redondeo
 import java.math.RoundingMode;     // RoundingMode (regla de redondeo): HALF_UP = redondeo comercial (0.005 → 0.01)
 
+import pe.vr.boleta.util.NumeroALetras;
+
 import javax.xml.transform.OutputKeys;
 import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerFactory;
@@ -86,6 +88,9 @@ public class BoletaXmlService {
             // 5. Tipo de comprobante (03 = boleta) y tipo de operación (0101 = venta interna)
             Element tipo = cbc(doc, invoice, "InvoiceTypeCode", "03");
             tipo.setAttribute("listID", "0101");
+
+            Element nota = cbc(doc, invoice, "Note", NumeroALetras.convertir(BigDecimal.valueOf(boleta.getTotal()))); // crea <cbc:Note> (nota) con el total en palabras
+            nota.setAttribute("languageLocaleID", "1000");   // 1000 = código SUNAT de "monto en letras"
 
             // 6. Moneda (PEN = soles)
             cbc(doc, invoice, "DocumentCurrencyCode", "PEN");
@@ -168,8 +173,23 @@ public class BoletaXmlService {
                         .setScale(2, RoundingMode.HALF_UP);                           // setScale (fijar decimales) a 2 → 10.00
                 monto(doc, precioRef, "PriceAmount", precioConIgv);                  // PriceAmount (monto del precio): 1 unidad con IGV → 10.00
                 cbc(doc, precioRef, "PriceTypeCode", "01");                          // PriceTypeCode (tipo de precio): 01 = incluye IGV
-               
+        
                 BigDecimal valorUnitario = precioConIgv.divide(new BigDecimal("1.18"), 2, RoundingMode.HALF_UP); // precio de 1 unidad sin IGV: 11.80 ÷ 1.18 = 10.00 soles
+
+                // 12-b. IGV del renglón (cac:TaxTotal = total de impuestos de este producto)
+                Element taxLinea = cac(doc, linea, "TaxTotal");                   // caja del impuesto, dentro del renglón
+                monto(doc, taxLinea, "TaxAmount", igvLinea);                      // TaxAmount (monto del IGV) → 3.60 soles
+                Element taxSubLinea = cac(doc, taxLinea, "TaxSubtotal");          // TaxSubtotal (detalle del impuesto)
+                monto(doc, taxSubLinea, "TaxableAmount", valorLinea);             // TaxableAmount (base sin IGV) → 20.00 soles
+                monto(doc, taxSubLinea, "TaxAmount", igvLinea);                   // TaxAmount (IGV de esa base) → 3.60 soles
+
+                Element catLinea = cac(doc, taxSubLinea, "TaxCategory");          // TaxCategory (categoría del impuesto), dentro del detalle
+                cbc(doc, catLinea, "Percent", "18.00");                           // Percent (porcentaje): tasa del IGV 18 %
+                cbc(doc, catLinea, "TaxExemptionReasonCode", "10");               // código de afectación del IGV: 10 = venta gravada normal (catálogo 07 SUNAT)
+                Element esqLinea = cac(doc, catLinea, "TaxScheme");               // TaxScheme (esquema del tributo): qué impuesto es
+                cbc(doc, esqLinea, "ID", "1000");                                 // ID (identificador): 1000 = IGV (catálogo 05 SUNAT)
+                cbc(doc, esqLinea, "Name", "IGV");                                // Name (nombre) del tributo
+                cbc(doc, esqLinea, "TaxTypeCode", "VAT");                         // TaxTypeCode (tipo): VAT = impuesto al valor agregado
 
                 // PriceAmount (   precio con IGV) → 30.00
                 Element item = cac(doc, linea, "Item");                               // Item (producto)                        
