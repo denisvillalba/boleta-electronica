@@ -195,6 +195,8 @@ public class BoletaXmlService {
                 Element item = cac(doc, linea, "Item");                               // Item (producto)                        
 
                 cbc(doc, item, "Description", d.getNombre());                         // Description (descripción) = nombre del producto
+                Element codigoItem = cac(doc, item, "SellersItemIdentification");     // caja: código que usa el vendedor
+                cbc(doc, codigoItem, "ID", d.getCodigo());                            // código del producto → P001
                 Element precioVenta = cac(doc, linea, "Price");                       // Price (precio de venta)
                 monto(doc, precioVenta, "PriceAmount", valorUnitario);                // PriceAmount (precio sin IGV) = 10.00                                 
 
