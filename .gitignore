@@ -42,3 +42,8 @@ node_modules/
 !package.json
 !tsconfig.json
 src/main/frontend/generated/
+
+# Certificados digitales: nunca subir a GitHub
+*.pfx
+*.p12
+*.jks
