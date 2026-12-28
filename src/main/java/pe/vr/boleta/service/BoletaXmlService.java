@@ -95,6 +95,20 @@ public class BoletaXmlService {
             // 6. Moneda (PEN = soles)
             cbc(doc, invoice, "DocumentCurrencyCode", "PEN");
 
+            // FICHA DEL FIRMANTE: va debajo de la moneda
+            // crea la ficha y le pone el nombre de la firma
+            Element firma = cac(doc, invoice, "Signature");
+            cbc(doc, firma, "ID", "SignatureSP");
+
+            // quién firma: RUC y nombre del negocio
+            Element firmante = cac(doc, firma, "SignatoryParty");
+            cbc(doc, cac(doc, firmante, "PartyIdentification"), "ID", negocioRuc);
+            cbc(doc, cac(doc, firmante, "PartyName"), "Name", negocioNombre);
+
+            // dónde está la firma: en este mismo XML
+            Element adjunto = cac(doc, firma, "DigitalSignatureAttachment");
+            cbc(doc, cac(doc, adjunto, "ExternalReference"), "URI", "#SignatureSP");
+
 
             // 7. Emisor (el negocio): RUC, razón social y dirección
             Element proveedor = cac(doc, invoice, "AccountingSupplierParty");
