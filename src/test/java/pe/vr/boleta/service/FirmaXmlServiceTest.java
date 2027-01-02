@@ -64,5 +64,16 @@ class FirmaXmlServiceTest {
         // usa su clave pública: con ella se comprueba, no se firma
         var revision = new DOMValidateContext(almacen.getCertificate("boleta").getPublicKey(), firma);
         // si la firma vale, la prueba pasa; si no, sale en rojo
-        }
+
+        assertTrue(XMLSignatureFactory.getInstance("DOM")  // 🔧 la herramienta que lee firmas
+        .unmarshalXMLSignature(revision)           // 📖 lee tu firma
+        .validate(revision));                      // ✅ ¿vale? verdadero o falso
+
+                        // si la firma vale, la prueba pasa; si no, sale en rojo
+        assertTrue(XMLSignatureFactory.getInstance("DOM")
+                .unmarshalXMLSignature(revision) // 📖 saca la firma del XML y la deja lista para revisar
+                .validate(revision));   // ✅ exige que la firma valga
+    }
 }
+
+        
